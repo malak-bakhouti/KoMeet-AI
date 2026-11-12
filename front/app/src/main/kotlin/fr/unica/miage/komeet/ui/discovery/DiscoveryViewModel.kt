@@ -19,7 +19,7 @@ data class DiscoveryUiState(
     val lastActionMessage: String? = null
 ) {
     val currentProfile: ProfileDto?
-        get() = if (currentIndex in profiles.indices) profiles[currentIndex] else null
+        get() = profiles.getOrNull(currentIndex)
 }
 
 class DiscoveryViewModel(
@@ -30,21 +30,59 @@ class DiscoveryViewModel(
     private val _uiState = MutableStateFlow(DiscoveryUiState())
     val uiState: StateFlow<DiscoveryUiState> = _uiState.asStateFlow()
 
+    private var isLiking = false
+
     init {
         loadProfiles()
     }
 
     fun loadProfiles() {
+        if (_uiState.value.isLoading || isLiking) return
+
+        _uiState.update {
+            it.copy(
+                isLoading = true,
+                errorMessage = null,
+                lastActionMessage = null
+            )
+        }
+
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
-            val result = profileRepository.getProfiles(page = 1, pageSize = 30)
+            val preferencesResult = profileRepository.getPreferences()
+            val preferences = preferencesResult.getOrNull()
+
+            if (preferences == null) {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = preferencesResult
+                            .exceptionOrNull()
+                            ?.message
+                            ?: "Impossible de charger les préférences."
+                    )
+                }
+
+                return@launch
+            }
+
+            val result = profileRepository.getProfiles(
+                page = 1,
+                pageSize = 30,
+                minAge = preferences.minAge,
+                maxAge = preferences.maxAge,
+                country = preferences.country
+                    ?.trim()
+                    ?.takeIf { it.isNotBlank() }
+            )
+
             result.fold(
                 onSuccess = { response ->
                     _uiState.update {
                         it.copy(
                             profiles = response.items,
                             currentIndex = 0,
-                            isLoading = false
+                            isLoading = false,
+                            errorMessage = null
                         )
                     }
                 },
@@ -52,7 +90,8 @@ class DiscoveryViewModel(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = error.message ?: "Impossible de charger les profils"
+                            errorMessage = error.message
+                                ?: "Impossible de charger les profils."
                         )
                     }
                 }
@@ -61,29 +100,57 @@ class DiscoveryViewModel(
     }
 
     fun likeCurrentProfile() {
+        if (isLiking || _uiState.value.isLoading) return
+
         val profile = _uiState.value.currentProfile ?: return
-        viewModelScope.launch {
-            val result = profileRepository.likeProfile(profile.id)
-            result.fold(
-                onSuccess = {
-                    advanceToNextProfile(actionMessage = "❤️ ${profile.firstName} ajouté aux favoris !")
-                },
-                onFailure = { error ->
-                    _uiState.update { it.copy(errorMessage = error.message) }
-                }
+
+        isLiking = true
+
+        _uiState.update {
+            it.copy(
+                errorMessage = null,
+                lastActionMessage = null
             )
+        }
+
+        viewModelScope.launch {
+            try {
+                profileRepository.likeProfile(profile.id).fold(
+                    onSuccess = {
+                        advanceToNextProfile(
+                            actionMessage =
+                                "❤️ ${profile.firstName} ajouté aux favoris !"
+                        )
+                    },
+                    onFailure = { error ->
+                        _uiState.update {
+                            it.copy(
+                                errorMessage = error.message
+                                    ?: "Impossible d’ajouter ce profil aux favoris."
+                            )
+                        }
+                    }
+                )
+            } finally {
+                isLiking = false
+            }
         }
     }
 
     fun passCurrentProfile() {
-        val profile = _uiState.value.currentProfile ?: return
-        advanceToNextProfile(actionMessage = "❌ Profil passé")
+        if (isLiking || _uiState.value.isLoading) return
+        if (_uiState.value.currentProfile == null) return
+
+        advanceToNextProfile(
+            actionMessage = "❌ Profil passé"
+        )
     }
 
     private fun advanceToNextProfile(actionMessage: String) {
         _uiState.update {
             it.copy(
                 currentIndex = it.currentIndex + 1,
+                errorMessage = null,
                 lastActionMessage = actionMessage
             )
         }

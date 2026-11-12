@@ -1,34 +1,22 @@
 package fr.unica.miage.komeet.ui.preferences
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.runtime.Composable
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import fr.unica.miage.komeet.ui.theme.TinderCoral
+import fr.unica.miage.komeet.data.repository.ProfileRepository
 import fr.unica.miage.komeet.ui.theme.TinderFlame
+import kotlinx.coroutines.launch
+import org.koin.compose.koinInject
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -36,67 +24,263 @@ fun PreferencesScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val repository: ProfileRepository = koinInject()
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    var ageRange by remember { mutableStateOf(18f..100f) }
+    var country by remember { mutableStateOf("France") }
+
+    var isLoading by remember { mutableStateOf(true) }
+    var isSaving by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var reloadKey by remember { mutableStateOf(0) }
+
+    LaunchedEffect(reloadKey) {
+        isLoading = true
+        errorMessage = null
+
+        repository.getPreferences().fold(
+            onSuccess = { preferences ->
+                val minimum = (preferences.minAge ?: 18)
+                    .coerceIn(18, 100)
+                val maximum = (preferences.maxAge ?: 100)
+                    .coerceIn(minimum, 100)
+
+                ageRange = minimum.toFloat()..maximum.toFloat()
+                country = preferences.country.orEmpty()
+            },
+            onFailure = { error ->
+                errorMessage = error.message
+                    ?: "Impossible de charger les préférences."
+            }
+        )
+
+        isLoading = false
+    }
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { Text("Préférences de Recherche", fontWeight = FontWeight.Bold) },
+                title = {
+                    Text(
+                        text = "Préférences de recherche",
+                        fontWeight = FontWeight.Bold
+                    )
+                },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour")
+                    IconButton(
+                        onClick = onBack,
+                        enabled = !isSaving
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Retour"
+                        )
                     }
                 }
             )
         }
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Icon(
-                imageVector = Icons.Default.Settings,
-                contentDescription = null,
-                tint = TinderFlame,
-                modifier = Modifier.size(72.dp)
-            )
+        when {
+            isLoading -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(color = TinderFlame)
+                }
+            }
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Text(
-                text = "Jalon 4 : Critères & Préférences",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = TinderFlame
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-            ) {
-                Column(modifier = Modifier.padding(20.dp)) {
+            errorMessage != null -> {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
                     Text(
-                        text = "🛠️ Consignes pour les étudiants :",
+                        text = errorMessage.orEmpty(),
+                        color = MaterialTheme.colorScheme.error
+                    )
+
+                    Spacer(Modifier.height(16.dp))
+
+                    Button(onClick = { reloadKey++ }) {
+                        Text("Réessayer")
+                    }
+                }
+            }
+
+            else -> {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .verticalScroll(rememberScrollState())
+                        .imePadding()
+                        .padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(20.dp)
+                ) {
+                    Text(
+                        text = "Qui souhaites-tu découvrir ?",
+                        style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleMedium
+                        color = TinderFlame
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "1. Récupérez les préférences de l'utilisateur avec profileRepository.getPreferences().\n" +
-                                "2. Proposez des sliders ou des champs pour ajuster la tranche d'âge recherchée (minAge et maxAge, ex: 20-35 ans).\n" +
-                                "3. Proposez un sélecteur de département et/ou de ville.\n" +
-                                "4. Proposez le choix du genre recherché.\n" +
-                                "5. Sauvegardez les modifications avec profileRepository.updatePreferences(minAge, maxAge, country).\n" +
-                                "6. Faites en sorte que l'écran de découverte prenne en compte ces filtres lors du chargement des profils.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        lineHeight = 22.sp
-                    )
+
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(20.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surface
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Text(
+                                text = "Tranche d’âge",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+
+                            Text(
+                                text = "${ageRange.start.roundToInt()} à " +
+                                        "${ageRange.endInclusive.roundToInt()} ans",
+                                style = MaterialTheme.typography.headlineSmall,
+                                color = TinderFlame
+                            )
+
+                            RangeSlider(
+                                value = ageRange,
+                                onValueChange = { ageRange = it },
+                                valueRange = 18f..100f,
+                                steps = 81,
+                                enabled = !isSaving,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+
+                            Text(
+                                text = "Déplace les deux curseurs pour choisir " +
+                                        "l’âge minimum et l’âge maximum.",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(20.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surface
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Text(
+                                text = "Pays recherché",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+
+                            OutlinedTextField(
+                                value = country,
+                                onValueChange = { country = it },
+                                label = { Text("Pays") },
+                                placeholder = { Text("France") },
+                                singleLine = true,
+                                enabled = !isSaving,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+
+                            Text(
+                                text = "Indique le nom du pays, par exemple France.",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+
+                    Button(
+                        onClick = {
+                            if (!isSaving) {
+                                isSaving = true
+
+                                scope.launch {
+                                    val result = repository.updatePreferences(
+                                        minAge = ageRange.start.roundToInt(),
+                                        maxAge = ageRange.endInclusive.roundToInt(),
+                                        country = country.trim()
+                                    )
+
+                                    isSaving = false
+
+                                    result.fold(
+                                        onSuccess = { saved ->
+                                            val minimum = (saved.minAge
+                                                ?: ageRange.start.roundToInt())
+                                                .coerceIn(18, 100)
+
+                                            val maximum = (saved.maxAge
+                                                ?: ageRange.endInclusive.roundToInt())
+                                                .coerceIn(minimum, 100)
+
+                                            ageRange = minimum.toFloat()..
+                                                    maximum.toFloat()
+                                            country = saved.country.orEmpty()
+
+                                            snackbarHostState.showSnackbar(
+                                                "Préférences enregistrées."
+                                            )
+                                        },
+                                        onFailure = { error ->
+                                            snackbarHostState.showSnackbar(
+                                                error.message
+                                                    ?: "Échec de l’enregistrement."
+                                            )
+                                        }
+                                    )
+                                }
+                            }
+                        },
+                        enabled = !isSaving && country.isNotBlank(),
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = TinderFlame
+                        )
+                    ) {
+                        if (isSaving) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+
+                            Spacer(Modifier.width(8.dp))
+                        }
+
+                        Text(
+                            if (isSaving) "Enregistrement…"
+                            else "Enregistrer les préférences"
+                        )
+                    }
+
+                    TextButton(
+                        onClick = onBack,
+                        enabled = !isSaving,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Retour aux profils")
+                    }
                 }
             }
         }
