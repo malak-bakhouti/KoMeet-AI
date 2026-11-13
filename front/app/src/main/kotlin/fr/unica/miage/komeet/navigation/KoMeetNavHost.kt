@@ -1,6 +1,10 @@
 package fr.unica.miage.komeet.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -25,6 +29,7 @@ fun KoMeetNavHost(
     initialScreen: Screen = Screen.Login,
     modifier: Modifier = Modifier
 ) {
+    var sessionGeneration by rememberSaveable { mutableIntStateOf(0) }
     val backStack = rememberNavBackStack(initialScreen)
 
     NavDisplay(
@@ -33,7 +38,7 @@ fun KoMeetNavHost(
         entryProvider = entryProvider {
             // Écran de Connexion (fourni)
             entry<Screen.Login> {
-                val viewModel: LoginViewModel = koinViewModel()
+                val viewModel: LoginViewModel = koinViewModel(key = "login-$sessionGeneration")
                 LoginScreen(
                     viewModel = viewModel,
                     onNavigateToRegister = { backStack.add(Screen.Register) },
@@ -46,7 +51,7 @@ fun KoMeetNavHost(
 
             // Écran d'Inscription (fourni)
             entry<Screen.Register> {
-                val viewModel: RegisterViewModel = koinViewModel()
+                val viewModel: RegisterViewModel = koinViewModel(key = "register-$sessionGeneration")
                 RegisterScreen(
                     viewModel = viewModel,
                     onNavigateToLogin = {
@@ -65,13 +70,14 @@ fun KoMeetNavHost(
 
             // Écran Découverte / Tinder swiper (à compléter par les étudiants)
             entry<Screen.Discovery> {
-                val viewModel: DiscoveryViewModel = koinViewModel()
+                val viewModel: DiscoveryViewModel = koinViewModel(key = "discovery-$sessionGeneration")
                 DiscoveryScreen(
                     viewModel = viewModel,
                     onNavigateToFavorites = { backStack.add(Screen.Favorites) },
                     onNavigateToPreferences = { backStack.add(Screen.Preferences) },
                     onNavigateToDetail = { profileId -> backStack.add(Screen.ProfileDetail(profileId)) },
                     onLogout = {
+                        sessionGeneration++
                         backStack.clear()
                         backStack.add(Screen.Login)
                     }
@@ -81,6 +87,7 @@ fun KoMeetNavHost(
             // Écran Favoris (Jalon 3 étudiant)
             entry<Screen.Favorites> {
                 FavoritesScreen(
+                    viewModel = koinViewModel(key = "favorites-$sessionGeneration"),
                     onBack = {
                         if (backStack.size > 1) backStack.removeAt(backStack.size - 1)
                     }

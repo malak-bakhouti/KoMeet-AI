@@ -15,6 +15,8 @@ import androidx.compose.ui.unit.dp
 import fr.unica.miage.komeet.data.repository.ProfileRepository
 import fr.unica.miage.komeet.ui.theme.TinderFlame
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
+import fr.unica.miage.komeet.data.local.SessionDataStore
 import org.koin.compose.koinInject
 import kotlin.math.roundToInt
 
@@ -25,11 +27,19 @@ fun PreferencesScreen(
     modifier: Modifier = Modifier
 ) {
     val repository: ProfileRepository = koinInject()
+    val session: SessionDataStore = koinInject()
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
     var ageRange by remember { mutableStateOf(18f..100f) }
     var country by remember { mutableStateOf("France") }
+
+    var gender by remember { mutableStateOf("") }
+    var city by remember { mutableStateOf("") }
+    var department by remember { mutableStateOf("") }
+
+    var cities by remember { mutableStateOf<List<String>>(emptyList()) }
+    var departments by remember { mutableStateOf<List<String>>(emptyList()) }
 
     var isLoading by remember { mutableStateOf(true) }
     var isSaving by remember { mutableStateOf(false) }
@@ -39,6 +49,11 @@ fun PreferencesScreen(
     LaunchedEffect(reloadKey) {
         isLoading = true
         errorMessage = null
+
+        val local = session.searchFiltersFlow.first()
+        gender = local.gender
+        city = local.city
+        department = local.department
 
         repository.getPreferences().fold(
             onSuccess = { preferences ->
@@ -56,6 +71,15 @@ fun PreferencesScreen(
             }
         )
 
+        val available = mutableListOf<fr.unica.miage.komeet.data.remote.dto.ProfileDto>()
+        var page = 1
+        do {
+            val response = repository.getProfiles(page = page, pageSize = 30).getOrNull() ?: break
+            available += response.items
+            page++
+        } while (page <= response.pagination.totalPages)
+        cities = available.map { it.location.city }.filter { it.isNotBlank() }.distinct().sorted()
+        departments = available.mapNotNull { it.location.department }.filter { it.isNotBlank() }.distinct().sorted()
         isLoading = false
     }
 
@@ -210,6 +234,21 @@ fun PreferencesScreen(
                         }
                     }
 
+                    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
+                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text("Genre recherché", fontWeight = FontWeight.Bold)
+                            listOf("" to "Tous", "female" to "Femmes", "male" to "Hommes").forEach { (value, label) ->
+                                TextButton(onClick = { gender = value }, enabled = !isSaving) {
+                                    RadioButton(selected = gender == value, onClick = { gender = value }, enabled = !isSaving)
+                                    Text(label)
+                                }
+                            }
+                            LocationFilterField("Ville", city, cities, !isSaving) { city = it }
+                            LocationFilterField("Département", department, departments, !isSaving) { department = it }
+                            Text("Laisse la ville et le département vides pour rechercher partout.")
+                        }
+                    }
+
                     Button(
                         onClick = {
                             if (!isSaving) {
@@ -222,9 +261,13 @@ fun PreferencesScreen(
                                         country = country.trim()
                                     )
 
+                                    val completeResult = if (result.isSuccess) {
+                                        runCatching { session.saveSearchFilters(gender, city, department) }
+                                            .fold(onSuccess = { result }, onFailure = { Result.failure(it) })
+                                    } else result
                                     isSaving = false
 
-                                    result.fold(
+                                    completeResult.fold(
                                         onSuccess = { saved ->
                                             val minimum = (saved.minAge
                                                 ?: ageRange.start.roundToInt())
@@ -281,6 +324,36 @@ fun PreferencesScreen(
                     ) {
                         Text("Retour aux profils")
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LocationFilterField(
+    label: String,
+    value: String,
+    suggestions: List<String>,
+    enabled: Boolean,
+    onValueChange: (String) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Column {
+        OutlinedTextField(value = value, onValueChange = onValueChange,
+            label = { Text("$label (facultatif)") }, singleLine = true,
+            enabled = enabled, modifier = Modifier.fillMaxWidth())
+        Box {
+            TextButton(onClick = { expanded = true }, enabled = enabled) { Text("Choisir dans la liste") }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false },
+                modifier = Modifier.heightIn(max = 280.dp)) {
+                DropdownMenuItem(text = { Text("Tous / Toutes") }, onClick = {
+                    onValueChange(""); expanded = false
+                })
+                suggestions.forEach { choice ->
+                    DropdownMenuItem(text = { Text(choice) }, onClick = {
+                        onValueChange(choice); expanded = false
+                    })
                 }
             }
         }

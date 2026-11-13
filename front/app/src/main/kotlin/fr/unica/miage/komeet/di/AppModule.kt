@@ -23,7 +23,7 @@ val appModule = module {
     single { KoMeetRemoteSource(get()) }
 
     single<AuthRepository> {
-        AuthRepositoryImpl(get(), get())
+        AuthRepositoryImpl(get(), get(), get())
     }
 
     single<ProfileRepository> {
@@ -32,6 +32,6 @@ val appModule = module {
 
     viewModel { LoginViewModel(get()) }
     viewModel { RegisterViewModel(get()) }
-    viewModel { DiscoveryViewModel(get(), get()) }
+    viewModel { DiscoveryViewModel(get(), get(), get()) }
     viewModel { FavoritesViewModel(get()) }
 }

@@ -68,6 +68,111 @@ fun ProfileDetailScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
+        bottomBar = {
+            profile?.takeIf { !isLoading && errorMessage == null }?.let { currentProfile ->
+                Surface(shadowElevation = 8.dp) {
+                    Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp)) {
+                    Button(
+                        onClick = {
+                            if (!isLiking && !liked) {
+                                isLiking = true
+
+                                scope.launch {
+                                    val result = repository.likeProfile(
+                                        currentProfile.id
+                                    )
+
+                                    isLiking = false
+
+                                    result.fold(
+                                        onSuccess = {
+                                            liked = true
+                                            snackbarHostState.showSnackbar(
+                                                "Profil ajouté aux favoris ❤️"
+                                            )
+                                        },
+                                        onFailure = {
+                                            snackbarHostState.showSnackbar(
+                                                it.message
+                                                    ?: "Impossible de liker ce profil."
+                                            )
+                                        }
+                                    )
+                                }
+                            }
+                        },
+                        enabled = !isLiking && !liked,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = TinderFlame
+                        )
+                    ) {
+                        if (isLiking) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.Favorite,
+                                contentDescription = null
+                            )
+
+                            Spacer(Modifier.width(8.dp))
+
+                            Text(
+                                if (liked) "Ajouté aux favoris"
+                                else "Liker ce profil"
+                            )
+                        }
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            val shareText = buildString {
+                                appendLine("Découvrez ce profil sur KoMeet ❤️")
+                                appendLine()
+                                appendLine(
+                                    "${currentProfile.firstName} ${currentProfile.lastName}, ${currentProfile.age} ans"
+                                )
+                                append(currentProfile.location.city)
+                            }
+
+                            val intent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT, shareText)
+                            }
+
+                            context.startActivity(
+                                Intent.createChooser(
+                                    intent,
+                                    "Partager ce profil"
+                                )
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Share,
+                            contentDescription = null
+                        )
+
+                        Spacer(Modifier.width(8.dp))
+
+                        Text("Partager")
+                    }
+
+                    TextButton(
+                        onClick = onBack,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Retour aux profils")
+                    }
+                    }
+                }
+            }
+        },
         topBar = {
             TopAppBar(
                 title = {
@@ -227,103 +332,7 @@ fun ProfileDetailScreen(
                         }
                     }
 
-                    Button(
-                        onClick = {
-                            if (!isLiking && !liked) {
-                                isLiking = true
 
-                                scope.launch {
-                                    val result = repository.likeProfile(
-                                        currentProfile.id
-                                    )
-
-                                    isLiking = false
-
-                                    result.fold(
-                                        onSuccess = {
-                                            liked = true
-                                            snackbarHostState.showSnackbar(
-                                                "Profil ajouté aux favoris ❤️"
-                                            )
-                                        },
-                                        onFailure = {
-                                            snackbarHostState.showSnackbar(
-                                                it.message
-                                                    ?: "Impossible de liker ce profil."
-                                            )
-                                        }
-                                    )
-                                }
-                            }
-                        },
-                        enabled = !isLiking && !liked,
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = TinderFlame
-                        )
-                    ) {
-                        if (isLiking) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.onPrimary
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Default.Favorite,
-                                contentDescription = null
-                            )
-
-                            Spacer(Modifier.width(8.dp))
-
-                            Text(
-                                if (liked) "Ajouté aux favoris"
-                                else "Liker ce profil"
-                            )
-                        }
-                    }
-
-                    OutlinedButton(
-                        onClick = {
-                            val shareText = buildString {
-                                appendLine("Découvrez ce profil sur KoMeet ❤️")
-                                appendLine()
-                                appendLine(
-                                    "$fullName, ${currentProfile.age} ans"
-                                )
-                                append(location.city)
-                            }
-
-                            val intent = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_TEXT, shareText)
-                            }
-
-                            context.startActivity(
-                                Intent.createChooser(
-                                    intent,
-                                    "Partager ce profil"
-                                )
-                            )
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Share,
-                            contentDescription = null
-                        )
-
-                        Spacer(Modifier.width(8.dp))
-
-                        Text("Partager")
-                    }
-
-                    TextButton(
-                        onClick = onBack,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("Retour aux profils")
-                    }
                 }
             }
         }
