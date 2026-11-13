@@ -1,137 +1,158 @@
 # KoMeet AI 💬
 
-Application Android permettant de découvrir des profils, de gérer ses favoris et de discuter avec des personnages fictifs animés par une intelligence artificielle.
+**Android profile discovery and conversational AI application**
 
-Chaque personnage possède une personnalité, une humeur et une façon de parler. Les échanges sont sauvegardés et leur historique est utilisé pour contextualiser les réponses.
+KoMeet AI combines profile browsing, favorites, and personalized conversations with fictional AI characters. Each character has a distinct personality, mood, and speaking style, with conversation history used to provide context for subsequent responses.
 
-## Fonctionnalités
+## Features
 
-### Découverte de profils
-- Consultation des profils avec photo et informations personnelles.
-- Actions pour aimer ou passer un profil.
-- Filtres de recherche : âge, pays, genre, ville et département.
-- Consultation des fiches détaillées et partage d’un profil.
+### Profile Discovery
+- Browse profiles with photos and personal information.
+- Like or skip profiles.
+- Filter profiles by age, country, gender, city, and department.
+- View detailed profiles and share profile information.
 
-### Favoris
-- Affichage des profils favoris sous forme de grille.
-- Ajout et suppression de favoris.
-- Accès aux fiches et aux conversations.
+### Favorites
+- View favorite profiles in a grid.
+- Add and remove favorites.
+- Open profile details and start conversations.
 
-### Conversations avec l’IA
-- Discussion individuelle avec plusieurs personnages fictifs.
-- Personnalité définie par un system prompt sauvegardé en base.
-- Génération des réponses avec Koog et Qwen2.5 3B via Ollama.
-- Historique des conversations sauvegardé en base de données.
-- Utilisation des échanges précédents comme contexte.
-- Affichage d’un indicateur pendant la génération d’une réponse.
+### AI Conversations
+- Chat with different fictional characters.
+- Store each character's system prompt in the database.
+- Generate responses using Koog and Qwen2.5 3B through Ollama.
+- Save and retrieve conversation history.
+- Keep conversations separate for each user and character.
+- Display a response generation indicator.
 
-### Authentification
-- Inscription et connexion.
-- Authentification par JWT.
-- Gestion de session et déconnexion.
+### Authentication
+- Account registration and login.
+- JWT authentication.
+- Session management and logout.
 
-## Technologies
+## Technology Stack
 
-| Partie | Technologies |
+| Layer | Technologies |
 |---|---|
-| Application Android | Kotlin, Jetpack Compose, Material 3 |
-| Gestion des états | ViewModel, StateFlow, coroutines |
-| Injection de dépendances | Koin |
-| Client HTTP | Ktor Client |
+| Android application | Kotlin, Jetpack Compose, Material 3 |
+| State management | ViewModel, StateFlow, Kotlin Coroutines |
+| Dependency injection | Koin |
+| HTTP client | Ktor Client |
 | Backend | Kotlin, Ktor |
-| Base de données | SQLite, Exposed |
-| Intelligence artificielle | Koog, Ollama, Qwen2.5 3B |
-| Vérifications | Tests automatisés, Android Lint, Gradle |
+| Database | SQLite, Exposed |
+| AI integration | Koog, Ollama, Qwen2.5 3B |
+| Build and verification | Gradle, automated tests, Android Lint |
 
 ## Architecture
 
-L’application Android communique avec une API REST Ktor.
+The Android application communicates with a Ktor REST API.
 
-Pour une conversation, le backend récupère la personnalité du personnage
-et les messages précédents. Il transmet ce contexte au modèle local
-par l’intermédiaire de Koog et d’Ollama, puis sauvegarde l’échange.
+When a user sends a message, the backend retrieves the character's
+system prompt and recent conversation history. Koog sends this context
+and the new message to the model served by Ollama. The completed
+exchange is then saved in SQLite.
 
-Le modèle s’exécute sur la machine hébergeant Ollama,
-pas directement sur le téléphone Android.
+The language model runs on the machine hosting Ollama, rather than
+directly on the Android device.
 
-## Structure du projet
+## Project Structure
 
-- `front/` : application Android.
-- `back/` : API REST, persistance et intégration de l’IA.
-- `TP3.md` : documentation technique complémentaire.
+- `front/` — Android application.
+- `back/` — REST API, persistence, and AI integration.
+- `TP3.md` — Additional implementation and setup documentation.
 
-## Installation
+## Getting Started
 
-### Prérequis
+### Prerequisites
 
 - JDK 21.
-- Android Studio et SDK Android compatible.
+- Android Studio with a compatible Android SDK.
 - Ollama.
 - Git.
 
-### Récupérer le projet
+### Clone the Repository
 
-    git clone https://github.com/malak-bakhouti/KoMeet-AI.git
-    cd KoMeet-AI
+```bash
+git clone https://github.com/malak-bakhouti/KoMeet-AI.git
+cd KoMeet-AI
+```
 
-### Préparer le modèle
+### Prepare the Language Model
 
-Démarrer Ollama, puis télécharger le modèle :
+Start Ollama, then download the model:
 
-    ollama pull qwen2.5:3b
+```bash
+ollama pull qwen2.5:3b
+```
 
-### Démarrer le backend
+### Start the Backend
 
-Consulter `back/README.md` pour la configuration initiale
-et les variables d’environnement.
+Follow `back/README.md` for initial database setup and environment
+configuration.
 
-    cd back
-    export OLLAMA_MODEL="qwen2.5:3b"
-    ./gradlew run
+```bash
+cd back
+export OLLAMA_MODEL="qwen2.5:3b"
+./gradlew run
+```
 
-Le serveur écoute sur le port `8080`.
+The API listens on port `8080`. The export command above uses
+macOS/Linux shell syntax.
 
-### Démarrer l’application Android
+### Run the Android Application
 
-1. Ouvrir le dossier `front/` dans Android Studio.
-2. Attendre la synchronisation Gradle.
-3. Démarrer un émulateur Android.
-4. Exécuter la configuration `app`.
+1. Open `front/` in Android Studio.
+2. Wait for Gradle synchronization.
+3. Start an Android emulator.
+4. Run the `app` configuration.
 
-Depuis l’émulateur Android, le backend du Mac est accessible à
-l’adresse `http://10.0.2.2:8080/api/v1/`.
+The Android emulator accesses the host API through:
 
-Ollama et le backend doivent rester démarrés pendant les conversations.
+```text
+http://10.0.2.2:8080/api/v1/
+```
 
-## Vérifications
+Keep Ollama and the backend running while using AI conversations.
+A physical Android device requires a reachable backend address.
 
-Backend :
+## Verification
 
-    cd back
-    ./gradlew test
+Backend tests, from `back/`:
 
-Application Android, depuis la racine du projet :
+```bash
+./gradlew test
+```
 
-    cd front
-    ./gradlew assembleDebug test lint
+Android build, tests, and lint, from `front/`:
 
-## Limites
+```bash
+./gradlew assembleDebug test lint
+```
 
-- La génération dépend des ressources disponibles sur la machine.
-- Le premier message peut prendre davantage de temps à générer.
-- Les réponses de l’IA peuvent contenir des erreurs.
-- Les personnages sont fictifs.
+## Current Status
 
-## Réalisation et origine
+- Functional version published under the `v2` tag.
+- Backend tests and Android build, tests, and lint completed successfully.
+- AI conversations manually tested with Qwen2.5 3B.
+- Conversation persistence and separate character histories verified.
 
-Projet réalisé par **Malak Bakhouti** dans le cadre de la formation
-Université Côte d’Azur – EMSI.
+## Limitations
 
-Le projet s’appuie sur un socle pédagogique fourni comprenant
-un backend et une application Android partiellement préparée.
+- Response time depends on the hardware running Ollama.
+- Initial model loading may increase the first response time.
+- AI-generated responses may contain inaccuracies.
+- The characters are fictional.
+- Personal databases and downloaded model weights are not included.
 
-Mes contributions comprennent les fonctionnalités mobiles de découverte,
-favoris, fiches détaillées et préférences, ainsi que l’extension
-conversationnelle : intégration de Koog et Ollama, personnalités
-persistantes, routes de conversation, historique, interface de discussion
-et tests associés.
+## Background and Contributions
+
+Developed by **Malak Bakhouti** during the Université Côte d'Azur–EMSI
+Mobile Programming and AI coursework.
+
+The project builds on a supplied educational starter containing a
+backend and a partially implemented Android application.
+
+My contributions include the mobile discovery features, favorites,
+profile details, search preferences, and the conversational AI extension:
+Koog/Ollama integration, persistent character prompts, conversation
+routes, history storage, chat interfaces, and related tests.
