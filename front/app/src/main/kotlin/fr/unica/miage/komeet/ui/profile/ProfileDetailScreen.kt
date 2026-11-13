@@ -30,7 +30,8 @@ import org.koin.compose.koinInject
 fun ProfileDetailScreen(
     profileId: String,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onChat: (String) -> Unit = {}
 ) {
     val repository: ProfileRepository = koinInject()
     val context = LocalContext.current
@@ -128,6 +129,9 @@ fun ProfileDetailScreen(
                         }
                     }
 
+                    Button(onClick = { onChat(profileId) }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Discuter avec ${currentProfile.firstName}")
+                    }
                     OutlinedButton(
                         onClick = {
                             val shareText = buildString {

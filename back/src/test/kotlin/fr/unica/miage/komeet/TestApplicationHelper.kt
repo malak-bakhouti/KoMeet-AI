@@ -112,7 +112,7 @@ class TestContext(
     }
 }
 
-fun ApplicationTestBuilder.setupTestApp(context: TestContext): HttpClient {
+fun ApplicationTestBuilder.setupTestApp(context: TestContext, chatService: fr.unica.miage.komeet.application.chat.ChatService? = null): HttpClient {
     application {
         komeetModule(
             config = context.config,
@@ -121,7 +121,8 @@ fun ApplicationTestBuilder.setupTestApp(context: TestContext): HttpClient {
             profileService = context.profileService,
             favoriteService = context.favoriteService,
             preferencesService = context.preferencesService,
-            jwtService = context.jwtService
+            jwtService = context.jwtService,
+            chatService = chatService
         )
     }
     return createClient {

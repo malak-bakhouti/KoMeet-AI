@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Close
@@ -73,7 +74,8 @@ fun DiscoveryScreen(
     onNavigateToPreferences: () -> Unit,
     onNavigateToDetail: (String) -> Unit,
     onLogout: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onNavigateToConversations: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -125,6 +127,9 @@ fun DiscoveryScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = onNavigateToConversations) {
+                        Icon(Icons.Default.Chat, contentDescription = "Mes discussions")
+                    }
                     IconButton(onClick = onNavigateToFavorites) {
                         Icon(
                             imageVector = Icons.Default.Favorite,

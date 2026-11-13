@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -50,6 +51,7 @@ import org.koin.androidx.compose.koinViewModel
 fun FavoritesScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onChat: (String) -> Unit = {},
     viewModel: FavoritesViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -245,6 +247,9 @@ fun FavoritesScreen(
                                             .onSurfaceVariant
                                     )
 
+                                    TextButton(onClick = { onChat(profile.id) }, enabled = !isRemoving) {
+                                        Text("Discuter")
+                                    }
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.End

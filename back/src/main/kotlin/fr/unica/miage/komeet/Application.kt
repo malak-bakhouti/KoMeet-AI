@@ -1,5 +1,9 @@
 package fr.unica.miage.komeet
 
+import fr.unica.miage.komeet.application.chat.ChatService
+import fr.unica.miage.komeet.infrastructure.ai.KoogChatResponder
+import fr.unica.miage.komeet.infrastructure.repository.ChatStore
+import io.ktor.server.application.ApplicationStopped
 import fr.unica.miage.komeet.application.auth.AuthService
 import fr.unica.miage.komeet.application.favorites.FavoriteService
 import fr.unica.miage.komeet.application.preferences.PreferencesService
@@ -36,7 +40,8 @@ fun Application.komeetModule(
     profileService: ProfileService,
     favoriteService: FavoriteService,
     preferencesService: PreferencesService,
-    jwtService: JwtService
+    jwtService: JwtService,
+    chatService: ChatService? = null
 ) {
     install(CallLogging) {
         level = Level.INFO
@@ -50,7 +55,8 @@ fun Application.komeetModule(
         userService = userService,
         profileService = profileService,
         favoriteService = favoriteService,
-        preferencesService = preferencesService
+        preferencesService = preferencesService,
+        chatService = chatService
     )
 }
 
@@ -93,6 +99,10 @@ fun main() {
         }
     }
 
+    val responder = KoogChatResponder()
+    val chatService = ChatService(ChatStore(database), profileRepository, responder)
+    chatService.seedPersonas()
+
     embeddedServer(Netty, port = config.port, host = config.host) {
         komeetModule(
             config = config,
@@ -101,7 +111,9 @@ fun main() {
             profileService = profileService,
             favoriteService = favoriteService,
             preferencesService = preferencesService,
-            jwtService = jwtService
+            jwtService = jwtService,
+            chatService = chatService
         )
+        monitor.subscribe(ApplicationStopped) { responder.close() }
     }.start(wait = true)
 }

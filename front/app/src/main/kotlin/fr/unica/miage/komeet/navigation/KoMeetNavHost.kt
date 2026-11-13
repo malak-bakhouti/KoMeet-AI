@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
+import fr.unica.miage.komeet.ui.chat.*
 import fr.unica.miage.komeet.ui.auth.LoginScreen
 import fr.unica.miage.komeet.ui.auth.LoginViewModel
 import fr.unica.miage.komeet.ui.auth.RegisterScreen
@@ -73,6 +74,7 @@ fun KoMeetNavHost(
                 val viewModel: DiscoveryViewModel = koinViewModel(key = "discovery-$sessionGeneration")
                 DiscoveryScreen(
                     viewModel = viewModel,
+                    onNavigateToConversations = { backStack.add(Screen.Conversations) },
                     onNavigateToFavorites = { backStack.add(Screen.Favorites) },
                     onNavigateToPreferences = { backStack.add(Screen.Preferences) },
                     onNavigateToDetail = { profileId -> backStack.add(Screen.ProfileDetail(profileId)) },
@@ -87,6 +89,7 @@ fun KoMeetNavHost(
             // Écran Favoris (Jalon 3 étudiant)
             entry<Screen.Favorites> {
                 FavoritesScreen(
+                    onChat = { backStack.add(Screen.Chat(it)) },
                     viewModel = koinViewModel(key = "favorites-$sessionGeneration"),
                     onBack = {
                         if (backStack.size > 1) backStack.removeAt(backStack.size - 1)
@@ -98,10 +101,23 @@ fun KoMeetNavHost(
             entry<Screen.ProfileDetail> { key ->
                 ProfileDetailScreen(
                     profileId = key.profileId,
+                    onChat = { backStack.add(Screen.Chat(it)) },
                     onBack = {
                         if (backStack.size > 1) backStack.removeAt(backStack.size - 1)
                     }
                 )
+            }
+
+            entry<Screen.Chat> { key ->
+                ChatScreen(profileId = key.profileId,
+                    onBack = { if (backStack.size > 1) backStack.removeAt(backStack.size - 1) },
+                    viewModel = koinViewModel(key = "chat-$sessionGeneration-${key.profileId}"))
+            }
+            entry<Screen.Conversations> {
+                ConversationsScreen(
+                    onBack = { if (backStack.size > 1) backStack.removeAt(backStack.size - 1) },
+                    onChat = { backStack.add(Screen.Chat(it)) },
+                    viewModel = koinViewModel(key = "conversations-$sessionGeneration"))
             }
 
             // Écran Préférences de recherche (Jalon 4 étudiant)

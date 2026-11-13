@@ -1,5 +1,6 @@
 package fr.unica.miage.komeet.data.remote
 
+import fr.unica.miage.komeet.data.remote.dto.*
 import fr.unica.miage.komeet.data.remote.dto.AuthResponse
 import fr.unica.miage.komeet.data.remote.dto.ErrorResponse
 import fr.unica.miage.komeet.data.remote.dto.FavoriteDto
@@ -151,4 +152,10 @@ class KoMeetRemoteSource(private val client: HttpClient) {
         }
         return handleResponse(response)
     }
+    suspend fun conversations(): ConversationsDto = handleResponse(client.get("conversations"))
+    suspend fun chatHistory(profileId: String, before: Int? = null): ChatHistory =
+        handleResponse(client.get("conversations/$profileId/messages") { before?.let { parameter("before", it) } })
+    suspend fun sendChat(profileId: String, request: SendChatRequest): ChatReply =
+        handleResponse(client.post("conversations/$profileId/messages") { setBody(request) })
+
 }

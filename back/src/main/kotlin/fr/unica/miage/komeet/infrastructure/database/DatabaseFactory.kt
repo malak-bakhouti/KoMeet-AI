@@ -73,7 +73,9 @@ object DatabaseFactory {
                 Profiles,
                 Favorites,
                 Preferences,
-                ImportMetadata
+                ImportMetadata,
+                ChatPersonas,
+                ChatTurns
             )
         }; return db
     }

@@ -1,5 +1,7 @@
 package fr.unica.miage.komeet.di
 
+import fr.unica.miage.komeet.ui.chat.*
+import fr.unica.miage.komeet.data.repository.ChatRepository
 import fr.unica.miage.komeet.data.local.SessionDataStore
 import fr.unica.miage.komeet.data.remote.KoMeetRemoteSource
 import fr.unica.miage.komeet.data.remote.createKtorClient
@@ -34,4 +36,7 @@ val appModule = module {
     viewModel { RegisterViewModel(get()) }
     viewModel { DiscoveryViewModel(get(), get(), get()) }
     viewModel { FavoritesViewModel(get()) }
+    single { ChatRepository(get()) }
+    viewModel { ChatViewModel(get()) }
+    viewModel { ConversationsViewModel(get()) }
 }

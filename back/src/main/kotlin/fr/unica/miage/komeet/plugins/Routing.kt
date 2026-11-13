@@ -1,5 +1,7 @@
 package fr.unica.miage.komeet.plugins
 
+import fr.unica.miage.komeet.api.chat.chatRoutes
+import fr.unica.miage.komeet.application.chat.ChatService
 import fr.unica.miage.komeet.api.auth.authRoutes
 import fr.unica.miage.komeet.api.favorites.favoriteRoutes
 import fr.unica.miage.komeet.api.health.healthRoutes
@@ -30,7 +32,8 @@ fun Application.configureRouting(
     userService: UserService,
     profileService: ProfileService,
     favoriteService: FavoriteService,
-    preferencesService: PreferencesService
+    preferencesService: PreferencesService,
+    chatService: ChatService? = null
 ) {
     install(CORS) {
         allowMethod(HttpMethod.Options)
@@ -85,5 +88,6 @@ fun Application.configureRouting(
         profileRoutes(profileService)
         favoriteRoutes(favoriteService)
         preferencesRoutes(preferencesService)
+        chatService?.let { chatRoutes(it) }
     }
 }

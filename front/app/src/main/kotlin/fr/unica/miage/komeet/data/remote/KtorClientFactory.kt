@@ -1,6 +1,7 @@
 package fr.unica.miage.komeet.data.remote
 
 import fr.unica.miage.komeet.data.local.SessionDataStore
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.auth.Auth
@@ -21,6 +22,11 @@ fun createKtorClient(sessionDataStore: SessionDataStore): HttpClient {
         defaultRequest {
             url("http://10.0.2.2:8080/api/v1/")
             contentType(ContentType.Application.Json)
+        }
+        install(HttpTimeout) {
+            requestTimeoutMillis = 200_000
+            connectTimeoutMillis = 10_000
+            socketTimeoutMillis = 200_000
         }
         install(ContentNegotiation) {
             json(Json {

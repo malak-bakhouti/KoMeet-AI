@@ -32,4 +32,9 @@ sealed interface Screen : NavKey {
     /** Écran des préférences utilisateur et de recherche (à réaliser par les étudiants) */
     @Serializable
     data object Preferences : Screen
+    @Serializable
+    data class Chat(val profileId: String) : Screen
+    @Serializable
+    data object Conversations : Screen
+
 }
