@@ -40,6 +40,14 @@ class ChatService(private val store: ChatStore, private val profiles: ProfileRep
         store.savePersona(Persona(profileId, prompt, moods[index], styles[index]))
         return store.persona(profileId)!!
     }
+    // Utilise les goûts du prompt déjà sauvegardé, y compris pour les anciennes personnalités.
+    private fun introduction(name: String, persona: Persona): String {
+        val tastes = persona.systemPrompt.substringAfter("Tu aimes ", "")
+            .substringBefore(". Ces goûts").substringBefore('\n').trim().trimEnd('.')
+        return if (tastes.isNotBlank()) "Moi, c'est $name ! J'aime $tastes. Et toi, qu'est-ce qui te passionne ?"
+            else "Moi, c'est $name ! J'aime faire connaissance et découvrir ce qui te passionne."
+    }
+
     fun seedPersonas() {
         var page = 1
         do {
@@ -54,7 +62,8 @@ class ChatService(private val store: ChatStore, private val profiles: ProfileRep
         val persona = persona(profileId)
         val turns = store.turns(userId, profileId, 101, before)
         val displayed = turns.takeLast(100)
-        ChatHistory(profileId, PersonaDto(p.firstName, persona.mood, persona.style),
+        ChatHistory(profileId, PersonaDto(p.firstName, persona.mood, persona.style,
+                introduction(p.firstName, persona), p.pictureUrl),
             displayed.flatMap { it.messages() }, turns.size > 100, displayed.firstOrNull()?.id)
     }
     suspend fun conversations(userId: String): ConversationsDto = withContext(Dispatchers.IO) {
@@ -88,7 +97,14 @@ class ChatService(private val store: ChatStore, private val profiles: ProfileRep
             }.reversed().flatMap { it.messages() }
             val answer = try {
                 withTimeout(180_000) {
-                    generation.withPermit { responder.respond(character.systemPrompt, context, text) }
+                    generation.withPermit {
+                        val name = withContext(Dispatchers.IO) {
+                            profiles.findById(profileId)?.firstName.orEmpty()
+                        }
+                        val system = character.systemPrompt + "\nPrésentation visible du personnage : " +
+                            introduction(name, character)
+                        responder.respond(system, context, text)
+                    }
                 }.trim().also { require(it.isNotEmpty() && it.length <= 20_000) }
             } catch (e: TimeoutCancellationException) {
                 throw DomainException(HttpStatusCode.GatewayTimeout, "LLM_TIMEOUT", "Le modèle met trop de temps à répondre. Réessaie.")
@@ -96,7 +112,7 @@ class ChatService(private val store: ChatStore, private val profiles: ProfileRep
                 throw e
             } catch (e: Exception) {
                 throw DomainException(HttpStatusCode.ServiceUnavailable, "LLM_UNAVAILABLE",
-                    "Modèle indisponible. Vérifie Ollama et le modèle gemma3:1b, puis réessaie.")
+                    "Modèle indisponible. Vérifie Ollama et le modèle configuré, puis réessaie.")
             }
             // La paire est écrite atomiquement, uniquement après une vraie réponse du modèle.
             val turn = withContext(Dispatchers.IO) { store.append(userId, profileId, request.requestId, text, answer) }

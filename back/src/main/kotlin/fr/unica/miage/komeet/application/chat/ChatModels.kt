@@ -5,7 +5,8 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class ChatMessage(val id: String, val role: String, val content: String, val createdAt: String)
 @Serializable
-data class PersonaDto(val name: String, val mood: String, val style: String)
+data class PersonaDto(val name: String, val mood: String, val style: String,
+    val introduction: String = "", val pictureUrl: String = "")
 @Serializable
 data class ChatHistory(val profileId: String, val persona: PersonaDto,
     val messages: List<ChatMessage>, val hasMore: Boolean = false, val oldestTurnId: Int? = null)

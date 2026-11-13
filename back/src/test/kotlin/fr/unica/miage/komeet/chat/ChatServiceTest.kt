@@ -32,6 +32,20 @@ class ChatServiceTest {
         past = history
         "Bonjour, tu as dit : $text"
     })
+    @Test fun `visible introduction uses persisted tastes and is passed to model`() = runBlocking {
+        val character = service.persona("p1")
+        val history = service.history("alice", "p1", null)
+        val tastes = character.systemPrompt.substringAfter("Tu aimes ").substringBefore(". Ces goûts")
+        assertTrue(history.persona.introduction.contains(tastes))
+        var actualPrompt = ""
+        val checking = ChatService(store, profiles, ChatResponder { system, _, _ ->
+            actualPrompt = system
+            "Bonjour !"
+        })
+        checking.send("alice", "p1", SendChatRequest("Salut", "intro-check"))
+        assertTrue(actualPrompt.contains(history.persona.introduction))
+        assertEquals(character, store.persona("p1"))
+    }
     @Test fun `personality is persisted and stable`() {
         val p = service.persona("p1")
         assertEquals(p, store.persona("p1"))
