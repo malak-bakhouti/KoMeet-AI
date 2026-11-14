@@ -99,6 +99,8 @@ fun main() {
         }
     }
 
+    fr.unica.miage.komeet.application.profiles.MoroccanProfiles.seed(profileRepository)
+
     val responder = KoogChatResponder()
     val chatService = ChatService(ChatStore(database), profileRepository, responder)
     chatService.seedPersonas()

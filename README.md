@@ -1,3 +1,7 @@
+## 🎬 Démonstration vidéo — TP3
+
+[Regarder la démonstration de KoMeet AI](https://youtu.be/OwETDv5h_ZE)
+
 # KoMeet - Instructions 
 
 ## 1. Objectif
