@@ -72,8 +72,12 @@ fun ProfileDetailScreen(
         bottomBar = {
             profile?.takeIf { !isLoading && errorMessage == null }?.let { currentProfile ->
                 Surface(shadowElevation = 8.dp) {
-                    Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp)) {
-                    Button(
+                    Column(Modifier.fillMaxWidth().navigationBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedButton(
                         onClick = {
                             if (!isLiking && !liked) {
                                 isLiking = true
@@ -103,10 +107,8 @@ fun ProfileDetailScreen(
                             }
                         },
                         enabled = !isLiking && !liked,
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = TinderFlame
-                        )
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = TinderFlame)
                     ) {
                         if (isLiking) {
                             CircularProgressIndicator(
@@ -123,15 +125,12 @@ fun ProfileDetailScreen(
                             Spacer(Modifier.width(8.dp))
 
                             Text(
-                                if (liked) "Ajouté aux favoris"
-                                else "Liker ce profil"
+                                if (liked) "Ajouté"
+                                else "Liker"
                             )
                         }
                     }
 
-                    Button(onClick = { onChat(profileId) }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Discuter avec ${currentProfile.firstName}")
-                    }
                     OutlinedButton(
                         onClick = {
                             val shareText = buildString {
@@ -155,7 +154,7 @@ fun ProfileDetailScreen(
                                 )
                             )
                         },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.weight(1f)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Share,
@@ -167,12 +166,13 @@ fun ProfileDetailScreen(
                         Text("Partager")
                     }
 
-                    TextButton(
-                        onClick = onBack,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("Retour aux profils")
                     }
+                    Button(onClick = { onChat(profileId) },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = TinderFlame)) {
+                        Text("Discuter avec ${currentProfile.firstName}")
+                    }
+
                     }
                 }
             }

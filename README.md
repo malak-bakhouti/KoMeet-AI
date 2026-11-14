@@ -156,3 +156,8 @@ My contributions include the mobile discovery features, favorites,
 profile details, search preferences, and the conversational AI extension:
 Koog/Ollama integration, persistent character prompts, conversation
 routes, history storage, chat interfaces, and related tests.
+
+
+## Demo video
+
+[Watch KoMeet AI in action](https://youtu.be/OwETDv5h_ZE)
